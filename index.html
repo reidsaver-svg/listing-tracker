@@ -5,7 +5,7 @@
 <title>Listing Tracker</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
+ 
   :root{
     --paper:#F6F4EF;
     --grid:#DCE4E8;
@@ -30,7 +30,7 @@
     min-height:100vh;
   }
   .app{display:flex; min-height:100vh;}
-
+ 
   /* Sidebar */
   .sidebar{
     width:290px;
@@ -53,6 +53,11 @@
   }
   .sidebar-head p{margin:0; font-size:12px; color:var(--ink-soft);}
   .search-box{padding:12px 18px;}
+  .show-completed-row{padding:10px 18px 0;}
+  .show-completed-row label{
+    display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-soft); cursor:pointer;
+  }
+  .show-completed-row input{width:13px; height:13px; accent-color:var(--accent);}
   .search-box input{
     width:100%;
     padding:8px 10px;
@@ -63,6 +68,10 @@
     background:var(--paper);
   }
   .house-list{flex:1; overflow-y:auto; padding:4px 10px 10px;}
+  .section-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft);
+    padding:14px 8px 6px; font-weight:600;
+  }
   .house-card{
     position:relative;
     display:flex;
@@ -75,6 +84,16 @@
     border:1px solid transparent;
     background:var(--paper);
   }
+  .house-card.completing{
+    animation: house-disappear 0.5s ease forwards;
+  }
+  @keyframes house-disappear{
+    0%{ opacity:1; transform:scale(1); }
+    60%{ opacity:0; transform:scale(0.92); }
+    100%{ opacity:0; transform:scale(0.92); max-height:0; margin:0; padding-top:0; padding-bottom:0; }
+  }
+  .house-card.completed{opacity:0.5;}
+  .house-card.completed .addr::after{content:" ✓"; color:#3E7D4F;}
   .house-card::before{
     content:"";
     position:absolute;
@@ -90,7 +109,7 @@
   .house-card .addr{font-weight:600; font-size:13.5px;}
   .house-card .meta{font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;}
   .empty-list{padding:20px 14px; font-size:12.5px; color:var(--ink-soft);}
-
+ 
   .new-btn{
     margin:10px 18px 16px;
     padding:10px;
@@ -104,7 +123,7 @@
     cursor:pointer;
   }
   .new-btn:hover{background:var(--accent);}
-
+ 
   /* Main */
   .main{flex:1; padding:32px 40px; overflow-y:auto;}
   .placeholder{
@@ -119,7 +138,7 @@
     max-width:340px;
     margin:0 auto;
   }
-
+ 
   .house-header{display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin-bottom:18px;}
   .house-title{display:flex; align-items:center; gap:10px;}
   .swatch{width:14px; height:14px; border-radius:4px; flex-shrink:0;}
@@ -130,19 +149,19 @@
     border-radius:7px; padding:7px 12px; font-family:inherit; font-size:12.5px; cursor:pointer;
   }
   .delete-btn:hover{background:#FBEAE8;}
-
+ 
   .status-row{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:22px;}
   .status-pill{
     padding:6px 13px; border-radius:20px; font-size:12.5px; font-weight:600;
     border:1px solid var(--line); background:#fff; cursor:pointer; font-family:inherit;
   }
   .status-pill.selected{background:var(--ink); color:#fff; border-color:var(--ink);}
-
+ 
   .progress-wrap{margin-bottom:24px;}
   .progress-label{display:flex; justify-content:space-between; font-size:12px; color:var(--ink-soft); margin-bottom:6px;}
   .progress-bar{height:8px; background:var(--grid); border-radius:5px; overflow:hidden;}
   .progress-fill{height:100%; background:var(--accent); transition:width .25s ease;}
-
+ 
   .fields-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:26px;}
   .field label{display:block; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft); margin-bottom:4px;}
   .field input, .field textarea{
@@ -150,15 +169,36 @@
     font-family:inherit; font-size:13.5px; background:#fff;
   }
   .field textarea{resize:vertical; min-height:60px;}
-
-  .checklist-section h3{font-family:'Fraunces', serif; font-size:16px; margin:0 0 10px;}
-  .checklist-item{
-    display:flex; align-items:center; gap:10px;
-    padding:9px 4px; border-bottom:1px solid var(--line);
+ 
+  .checklist-section{
+    background: rgba(255,255,255,0.65);
+    border-radius:12px;
+    padding:18px 20px 22px;
   }
+  .checklist-section-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .checklist-section-head h3{font-family:'Fraunces', serif; font-size:16px; margin:0;}
+  .reorder-btn{
+    background:#fff; border:1px solid var(--line); border-radius:7px;
+    padding:6px 12px; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer; color:var(--ink);
+  }
+  .reorder-btn:hover{background:var(--accent-soft);}
+  .reorder-btn.done-btn{background:var(--accent); color:#fff; border-color:var(--accent);}
+  .checklist-item{
+    display:flex; align-items:center; gap:8px;
+    padding:9px 4px; border-bottom:1px solid var(--line);
+    background:transparent;
+  }
+  .checklist-item.dragging{opacity:0.4;}
+  .checklist-item.drag-over{border-top:2px solid var(--accent);}
+  .drag-handle{
+    cursor:grab; color:var(--ink-soft); font-size:14px; letter-spacing:-2px;
+    padding:2px 4px; flex:0 0 auto; user-select:none; width:16px; text-align:center;
+  }
+  .drag-handle:active{cursor:grabbing;}
+  .drag-handle.hidden{visibility:hidden;}
   .checklist-item input[type=checkbox]{width:17px; height:17px; accent-color:var(--accent); flex-shrink:0;}
-  .checklist-item span{flex:1; font-size:14px;}
-  .checklist-item.done span{color:var(--ink-soft); text-decoration:line-through;}
+  .checklist-item .item-label{flex:1; font-size:14px;}
+  .checklist-item.done .item-label{color:var(--ink-soft); text-decoration:line-through;}
   .remove-item{
     background:none; border:none; color:var(--ink-soft); cursor:pointer; font-size:16px; line-height:1;
     padding:2px 6px;
@@ -173,6 +213,35 @@
     font-family:inherit; font-size:13px; font-weight:600; cursor:pointer;
   }
   .loading{padding:40px; text-align:center; color:var(--ink-soft); font-family:'Fraunces',serif;}
+ 
+  .complete-btn{
+    display:block;
+    margin:20px auto 0;
+    padding:12px 28px;
+    background:#3E7D4F;
+    color:#fff;
+    border:none;
+    border-radius:24px;
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:15px;
+    cursor:pointer;
+    box-shadow:0 2px 8px rgba(62,125,79,0.35);
+  }
+  .complete-btn:hover{background:#346843;}
+  .confetti-piece{
+    position:fixed;
+    top:-20px;
+    width:9px;
+    height:14px;
+    opacity:0.9;
+    pointer-events:none;
+    z-index:9999;
+    animation:confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall{
+    to{ transform:translateY(110vh) rotate(720deg); opacity:0.4; }
+  }
 </style>
 </head>
 <body>
@@ -183,22 +252,20 @@
       <p>Every house, one checklist each.</p>
       <div id="saveStatus" style="font-size:11px; margin-top:8px; padding:5px 8px; border-radius:6px; display:none;"></div>
     </div>
+    <div class="show-completed-row">
+      <label><input type="checkbox" id="showCompletedToggle" /> Show completed</label>
+    </div>
     <div class="search-box">
       <input id="searchInput" placeholder="Search address or status..." />
     </div>
     <div class="house-list" id="houseList"></div>
     <button class="new-btn" id="newBtn">+ New Listing</button>
-    <div style="display:flex; gap:8px; padding:0 18px 16px;">
-      <button id="exportBtn" style="flex:1; padding:8px; background:#fff; border:1px solid var(--line); border-radius:7px; font-family:inherit; font-size:12px; cursor:pointer;">Export backup</button>
-      <button id="importBtn" style="flex:1; padding:8px; background:#fff; border:1px solid var(--line); border-radius:7px; font-family:inherit; font-size:12px; cursor:pointer;">Import backup</button>
-      <input type="file" id="importFile" accept="application/json" style="display:none;" />
-    </div>
   </div>
   <div class="main" id="main">
     <div class="placeholder">Select a listing on the left, or add a new one to get started.</div>
   </div>
 </div>
-
+ 
 <script>
 const DEFAULT_ITEMS = [
   "Professional photos taken",
@@ -215,11 +282,13 @@ const DEFAULT_ITEMS = [
 ];
 const STATUSES = ["Prepping","Listed","Under Contract","Closed"];
 const PALETTE = ["#2D5F6D","#B4463F","#8A6A3B","#4E6B3A","#6B4E8A","#3A6B6B","#8A4E6B","#5B6B23","#3A4E8A","#8A6B23"];
-
+ 
 let houses = [];
 let activeId = null;
+let reorderModeHouseId = null;
+let showCompleted = false;
 const STORAGE_KEY = 'listing_tracker_houses_v1';
-
+ 
 function showSaveStatus(ok, msg){
   const el = document.getElementById('saveStatus');
   if(!el) return;
@@ -235,7 +304,7 @@ function showSaveStatus(ok, msg){
     el.textContent = msg || 'Not saving — see console for details';
   }
 }
-
+ 
 function hashStreet(street){
   let h = 0;
   const s = street.toLowerCase().trim();
@@ -249,7 +318,7 @@ function extractStreet(address){
   return withoutNumber || firstPart || address;
 }
 function uid(){ return 'h_' + Math.random().toString(36).slice(2,10); }
-
+ 
 async function loadHouses(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -271,21 +340,22 @@ function saveHouses(){
     showSaveStatus(false, 'Save failed: ' + (e.message || 'unknown error'));
   }
 }
-
+ 
 function renderSidebar(){
   const list = document.getElementById('houseList');
   const q = (document.getElementById('searchInput').value || '').toLowerCase();
   const filtered = houses.filter(h =>
-    h.address.toLowerCase().includes(q) || h.status.toLowerCase().includes(q)
+    (showCompleted || !h.completed) && (h.address.toLowerCase().includes(q) || h.status.toLowerCase().includes(q))
   );
   if(filtered.length === 0){
-    list.innerHTML = '<div class="empty-list">' + (houses.length === 0 ? 'No listings yet.' : 'No matches.') + '</div>';
+    const base = houses.filter(h=>showCompleted || !h.completed);
+    list.innerHTML = '<div class="empty-list">' + (base.length === 0 ? 'No listings yet.' : 'No matches.') + '</div>';
     return;
   }
   list.innerHTML = filtered.map(h => {
     const color = hashStreet(h.street);
     const doneCount = h.checklist.filter(i=>i.done).length;
-    return `<div class="house-card ${h.id===activeId?'active':''}" style="--tag:${color}" data-id="${h.id}">
+    return `<div class="house-card ${h.completed?'completed':''} ${h.id===activeId?'active':''}" style="--tag:${color}" data-id="${h.id}">
       <div class="addr">${escapeHtml(h.address)}</div>
       <div class="meta">${h.status} · ${doneCount}/${h.checklist.length}</div>
     </div>`;
@@ -294,7 +364,7 @@ function renderSidebar(){
     el.addEventListener('click', ()=>{ activeId = el.dataset.id; renderSidebar(); renderMain(); });
   });
 }
-
+ 
 function renderMain(){
   const main = document.getElementById('main');
   const house = houses.find(h=>h.id===activeId);
@@ -305,7 +375,7 @@ function renderMain(){
   const color = hashStreet(house.street);
   const doneCount = house.checklist.filter(i=>i.done).length;
   const pct = house.checklist.length ? Math.round((doneCount/house.checklist.length)*100) : 0;
-
+ 
   main.innerHTML = `
     <div class="house-header">
       <div>
@@ -317,16 +387,16 @@ function renderMain(){
       </div>
       <button class="delete-btn" id="deleteBtn">Delete listing</button>
     </div>
-
+ 
     <div class="status-row" id="statusRow">
       ${STATUSES.map(s => `<button class="status-pill ${s===house.status?'selected':''}" data-status="${s}">${s}</button>`).join('')}
     </div>
-
+ 
     <div class="progress-wrap">
       <div class="progress-label"><span>Checklist progress</span><span>${pct}% (${doneCount}/${house.checklist.length})</span></div>
       <div class="progress-bar"><div class="progress-fill" style="width:${pct}%; background:${color}"></div></div>
     </div>
-
+ 
     <div class="fields-grid">
       <div class="field">
         <label>List price</label>
@@ -341,25 +411,34 @@ function renderMain(){
         <textarea id="notesInput" placeholder="Showing feedback, offer details, contractor names...">${escapeHtml(house.notes||'')}</textarea>
       </div>
     </div>
-
+ 
     <div class="checklist-section">
-      <h3>Checklist</h3>
+      <div class="checklist-section-head">
+        <h3>Checklist</h3>
+        ${reorderModeHouseId === house.id
+          ? '<button class="reorder-btn done-btn" id="reorderToggleBtn">Done</button>'
+          : '<button class="reorder-btn" id="reorderToggleBtn">Reorder</button>'}
+      </div>
       <div id="checklistItems">
-        ${house.checklist.map(item => `
-          <div class="checklist-item ${item.done?'done':''}" data-id="${item.id}">
-            <input type="checkbox" ${item.done?'checked':''} />
-            <span>${escapeHtml(item.text)}</span>
-            <button class="remove-item" title="Remove">×</button>
+        ${house.checklist.map(item => {
+          const inReorder = reorderModeHouseId === house.id;
+          return `
+          <div class="checklist-item ${item.done?'done':''}" data-id="${item.id}" draggable="${inReorder}">
+            <span class="drag-handle ${inReorder?'':'hidden'}" title="Drag to reorder">⠿</span>
+            <input type="checkbox" ${item.done?'checked':''} ${inReorder?'disabled':''} />
+            <span class="item-label">${escapeHtml(item.text)}</span>
+            <button class="remove-item" title="Remove" ${inReorder?'disabled':''}>×</button>
           </div>
-        `).join('')}
+        `;}).join('')}
       </div>
       <div class="add-item-row">
-        <input id="newItemInput" placeholder="Add a task..." />
-        <button id="addItemBtn">Add</button>
+        <input id="newItemInput" placeholder="Add a task..." ${reorderModeHouseId===house.id?'disabled':''} />
+        <button id="addItemBtn" ${reorderModeHouseId===house.id?'disabled':''}>Add</button>
       </div>
+      ${doneCount > 0 && doneCount === house.checklist.length && reorderModeHouseId !== house.id ? '<button class="complete-btn" id="completeBtn">🎉 Complete!</button>' : ''}
     </div>
   `;
-
+ 
   // Wire up events
   document.getElementById('deleteBtn').addEventListener('click', ()=>{
     if(confirm(`Delete ${house.address}? This can't be undone.`)){
@@ -377,7 +456,8 @@ function renderMain(){
   document.getElementById('priceInput').addEventListener('input', e=>{ house.price = e.target.value; saveHouses(); renderSidebar(); });
   document.getElementById('dateInput').addEventListener('input', e=>{ house.listDate = e.target.value; saveHouses(); });
   document.getElementById('notesInput').addEventListener('input', e=>{ house.notes = e.target.value; saveHouses(); });
-
+ 
+  let dragSrcId = null;
   document.querySelectorAll('.checklist-item').forEach(el=>{
     const id = el.dataset.id;
     el.querySelector('input[type=checkbox]').addEventListener('change', e=>{
@@ -389,11 +469,51 @@ function renderMain(){
       house.checklist = house.checklist.filter(i=>i.id!==id);
       saveHouses(); renderSidebar(); renderMain();
     });
+ 
+    el.addEventListener('dragstart', ()=>{
+      dragSrcId = id;
+      el.classList.add('dragging');
+    });
+    el.addEventListener('dragend', ()=>{
+      el.classList.remove('dragging');
+      document.querySelectorAll('.checklist-item').forEach(x=>x.classList.remove('drag-over'));
+    });
+    el.addEventListener('dragover', e=>{
+      e.preventDefault();
+      if(id !== dragSrcId) el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', ()=>{
+      el.classList.remove('drag-over');
+    });
+    el.addEventListener('drop', e=>{
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      if(!dragSrcId || dragSrcId === id) return;
+      const fromIdx = house.checklist.findIndex(i=>i.id===dragSrcId);
+      const toIdx = house.checklist.findIndex(i=>i.id===id);
+      const [moved] = house.checklist.splice(fromIdx, 1);
+      house.checklist.splice(toIdx, 0, moved);
+      saveHouses(); renderSidebar(); renderMain();
+    });
   });
-
+ 
   document.getElementById('addItemBtn').addEventListener('click', addItem);
   document.getElementById('newItemInput').addEventListener('keydown', e=>{ if(e.key==='Enter') addItem(); });
-
+ 
+  document.getElementById('reorderToggleBtn').addEventListener('click', ()=>{
+    reorderModeHouseId = (reorderModeHouseId === house.id) ? null : house.id;
+    saveHouses();
+    renderMain();
+  });
+ 
+  const completeBtn = document.getElementById('completeBtn');
+  if(completeBtn){
+    completeBtn.addEventListener('click', ()=>{
+      launchConfetti();
+      animateAndComplete(house);
+    });
+  }
+ 
   function addItem(){
     const input = document.getElementById('newItemInput');
     const text = input.value.trim();
@@ -403,11 +523,44 @@ function renderMain(){
     saveHouses(); renderSidebar(); renderMain();
   }
 }
-
+ 
+function animateAndComplete(house){
+  const card = document.querySelector(`.house-card[data-id="${house.id}"]`);
+  if(card){
+    card.style.overflow = 'hidden';
+    card.classList.add('completing');
+    setTimeout(()=>{
+      house.completed = true;
+      if(activeId === house.id) activeId = null;
+      saveHouses(); renderSidebar(); renderMain();
+    }, 520);
+  } else {
+    house.completed = true;
+    if(activeId === house.id) activeId = null;
+    saveHouses(); renderSidebar(); renderMain();
+  }
+}
+ 
+function launchConfetti(){
+  const colors = ['#2D5F6D','#B4463F','#8A6A3B','#4E6B3A','#6B4E8A','#3E7D4F'];
+  const count = 140;
+  for(let i=0; i<count; i++){
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random()*100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+    piece.style.animationDuration = (2.5 + Math.random()*1.8) + 's';
+    piece.style.animationDelay = (Math.random()*0.4) + 's';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(), 5000);
+  }
+}
+ 
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
+ 
 document.getElementById('newBtn').addEventListener('click', ()=>{
   const address = prompt("Enter the property address:");
   if(!address || !address.trim()) return;
@@ -420,47 +573,20 @@ document.getElementById('newBtn').addEventListener('click', ()=>{
     price: "",
     listDate: "",
     notes: "",
+    completed: false,
     checklist: DEFAULT_ITEMS.map(text => ({ id: uid(), text, done:false }))
   };
   houses.push(house);
   activeId = house.id;
   saveHouses(); renderSidebar(); renderMain();
 });
-
+ 
 document.getElementById('searchInput').addEventListener('input', renderSidebar);
-
-document.getElementById('exportBtn').addEventListener('click', ()=>{
-  const blob = new Blob([JSON.stringify(houses, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'listing-tracker-backup.json';
-  a.click();
-  URL.revokeObjectURL(url);
+document.getElementById('showCompletedToggle').addEventListener('change', e=>{
+  showCompleted = e.target.checked;
+  renderSidebar();
 });
-document.getElementById('importBtn').addEventListener('click', ()=>{
-  document.getElementById('importFile').click();
-});
-document.getElementById('importFile').addEventListener('change', (e)=>{
-  const file = e.target.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try{
-      const imported = JSON.parse(reader.result);
-      if(!Array.isArray(imported)) throw new Error('File is not a valid backup.');
-      if(houses.length > 0 && !confirm('This will replace your current listings with the imported backup. Continue?')) return;
-      houses = imported;
-      activeId = null;
-      saveHouses(); renderSidebar(); renderMain();
-    } catch(err){
-      alert('Could not read that file: ' + err.message);
-    }
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-});
-
+ 
 loadHouses();
 </script>
 </body>
