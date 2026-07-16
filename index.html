@@ -57,6 +57,15 @@
     font-family:inherit; font-weight:700; font-size:13.5px; cursor:pointer; color:#fff;
     transition:background .18s ease;
   }
+  .summary-line{
+    padding:9px 18px 0; font-size:12px; color:var(--ink-soft);
+  }
+  .edit-name-btn{
+    background:none; border:none; color:var(--ink-soft); cursor:pointer;
+    font-size:15px; padding:2px 6px; flex-shrink:0;
+  }
+  .edit-name-btn:hover{color:var(--accent);}
+  .dom-note{font-size:11px; color:var(--ink-soft); margin-top:5px;}
   .modal-overlay{
     position:fixed; inset:0; background:rgba(28,42,58,0.45);
     display:flex; align-items:center; justify-content:center; z-index:1000;
@@ -285,6 +294,7 @@
       <div id="saveStatus" style="font-size:11px; margin-top:8px; padding:5px 8px; border-radius:6px; display:none;"></div>
     </div>
     <button class="view-toggle-btn" id="viewToggleBtn">Sellers</button>
+    <div class="summary-line" id="summaryLine"></div>
     <div class="show-completed-row">
       <label><input type="checkbox" id="showCompletedToggle" /> Show completed</label>
     </div>
@@ -393,6 +403,19 @@ function saveHouses(){
 function renderSidebar(){
   const list = document.getElementById('houseList');
   const q = (document.getElementById('searchInput').value || '').toLowerCase();
+
+  const activeOfView = houses.filter(h => h.type === currentView && !h.completed);
+  const summaryEl = document.getElementById('summaryLine');
+  if(activeOfView.length === 0){
+    summaryEl.textContent = '';
+  } else {
+    const underContract = activeOfView.filter(h=>h.status==='Under Contract').length;
+    const noun = currentView === 'seller' ? 'listing' : 'buyer';
+    let text = `${activeOfView.length} active ${activeOfView.length===1?noun:noun+'s'}`;
+    if(underContract > 0) text += ` · ${underContract} under contract`;
+    summaryEl.textContent = text;
+  }
+
   const filtered = houses.filter(h =>
     h.type === currentView &&
     (showCompleted || !h.completed) &&
@@ -429,12 +452,19 @@ function renderMain(){
   const doneCount = house.checklist.filter(i=>i.done).length;
   const pct = house.checklist.length ? Math.round((doneCount/house.checklist.length)*100) : 0;
 
+  let domText = '';
+  if(!isBuyer && house.listDate){
+    const days = Math.floor((Date.now() - new Date(house.listDate + 'T00:00:00').getTime()) / 86400000);
+    if(days >= 0) domText = `${days} day${days===1?'':'s'} on market`;
+  }
+
   main.innerHTML = `
     <div class="house-header">
       <div>
         <div class="house-title">
           <div class="swatch" style="background:${color}"></div>
           <h2>${escapeHtml(house.address)}</h2>
+          <button class="edit-name-btn" id="editNameBtn" title="Rename">✎</button>
         </div>
         <div class="street-label">${isBuyer ? 'Buyer client' : escapeHtml(house.street)}</div>
       </div>
@@ -458,7 +488,13 @@ function renderMain(){
       <div class="field">
         <label>${isBuyer ? 'Target move-in date' : 'List date'}</label>
         <input id="dateInput" type="date" value="${house.listDate||''}" />
+        ${domText ? `<div class="dom-note">${domText}</div>` : ''}
       </div>
+      ${isBuyer ? `
+      <div class="field" style="grid-column:1 / -1;">
+        <label>Property address (once found)</label>
+        <input id="linkedAddressInput" value="${escapeHtml(house.linkedAddress||'')}" placeholder="Add once they find a house" />
+      </div>` : ''}
       <div class="field" style="grid-column:1 / -1;">
         <label>Notes</label>
         <textarea id="notesInput" placeholder="Showing feedback, offer details, contractor names...">${escapeHtml(house.notes||'')}</textarea>
@@ -494,11 +530,11 @@ function renderMain(){
 
   // Wire up events
   document.getElementById('deleteBtn').addEventListener('click', ()=>{
-    if(confirm(`Delete ${house.address}? This can't be undone.`)){
+    showConfirmModal(`Delete ${house.address}? This can't be undone.`, ()=>{
       houses = houses.filter(h=>h.id!==house.id);
       activeId = null;
       saveHouses(); renderSidebar(); renderMain();
-    }
+    });
   });
   document.querySelectorAll('#statusRow .status-pill').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -507,8 +543,19 @@ function renderMain(){
     });
   });
   document.getElementById('priceInput').addEventListener('input', e=>{ house.price = e.target.value; saveHouses(); renderSidebar(); });
-  document.getElementById('dateInput').addEventListener('input', e=>{ house.listDate = e.target.value; saveHouses(); });
+  document.getElementById('dateInput').addEventListener('input', e=>{ house.listDate = e.target.value; saveHouses(); renderMain(); });
   document.getElementById('notesInput').addEventListener('input', e=>{ house.notes = e.target.value; saveHouses(); });
+  const linkedAddressInput = document.getElementById('linkedAddressInput');
+  if(linkedAddressInput){
+    linkedAddressInput.addEventListener('input', e=>{ house.linkedAddress = e.target.value; saveHouses(); });
+  }
+  document.getElementById('editNameBtn').addEventListener('click', ()=>{
+    showPromptModal(isBuyer ? 'Client name' : 'Property address', house.address, (trimmed)=>{
+      house.address = trimmed;
+      house.street = isBuyer ? trimmed : extractStreet(trimmed);
+      saveHouses(); renderSidebar(); renderMain();
+    });
+  });
 
   let dragSrcId = null;
   document.querySelectorAll('.checklist-item').forEach(el=>{
@@ -612,6 +659,54 @@ function launchConfetti(){
 
 function escapeHtml(str){
   return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function showConfirmModal(message, onConfirm){
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <h3>Are you sure?</h3>
+      <p style="font-size:13.5px; color:var(--ink-soft); margin:0 0 20px;">${escapeHtml(message)}</p>
+      <div class="modal-actions">
+        <button id="confirmCancelBtn">Cancel</button>
+        <button class="primary" id="confirmOkBtn" style="background:var(--danger); border-color:var(--danger);">Delete</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#confirmCancelBtn').addEventListener('click', ()=>overlay.remove());
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); });
+  overlay.querySelector('#confirmOkBtn').addEventListener('click', ()=>{ overlay.remove(); onConfirm(); });
+}
+
+function showPromptModal(title, initialValue, onSubmit){
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal-box">
+      <h3>${escapeHtml(title)}</h3>
+      <input id="promptInput" value="${escapeHtml(initialValue||'')}" />
+      <div class="modal-actions">
+        <button id="promptCancelBtn">Cancel</button>
+        <button class="primary" id="promptOkBtn">Save</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const input = overlay.querySelector('#promptInput');
+  input.focus();
+  input.select();
+  function submit(){
+    const val = input.value.trim();
+    if(!val) return;
+    overlay.remove();
+    onSubmit(val);
+  }
+  overlay.querySelector('#promptCancelBtn').addEventListener('click', ()=>overlay.remove());
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); });
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') submit(); });
+  overlay.querySelector('#promptOkBtn').addEventListener('click', submit);
 }
 
 function updateViewToggleBtn(){
